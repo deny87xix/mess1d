@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
-<title>Мессенджер</title>
+<title>mess1d</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -262,6 +262,36 @@ html,body{height:100%;height:100dvh;font-family:'Inter',system-ui,sans-serif;fon
 }
 .back-btn{display:none;width:34px;height:34px;border-radius:50%;background:transparent;border:none;cursor:pointer;align-items:center;justify-content:center;color:var(--text-sec);flex-shrink:0}
 .back-btn:hover{background:var(--border)}
+
+/* ── mess1d additions ── */
+.btn-sm{width:auto;padding:7px 12px;font-size:12px;border-radius:10px;gap:6px}
+.copy-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.code-badge.long{font-size:34px;padding:16px 22px}
+.copy-trigger{display:inline-flex;align-items:center;color:var(--text-sec)}
+.copy-trigger svg{width:13px;height:13px}
+@media(hover:none){.emoji-trigger{opacity:.55}}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--surface2);color:var(--text);border:1px solid var(--accent);border-radius:12px;padding:9px 16px;font-size:12px;z-index:2000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#mirrors-modal{display:none;position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px}
+#mirrors-modal.show{display:flex;animation:fade-in .2s ease}
+.modal-card{width:100%;max-width:520px;max-height:88dvh;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)}
+.modal-head h3{font-size:15px;font-weight:700}
+.modal-x{background:transparent;border:none;color:var(--text-sec);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px}
+.modal-x:hover{background:var(--surface2);color:var(--text)}
+.modal-body{padding:14px 16px 18px;overflow-y:auto}
+.modal-sub-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.modal-note{font-size:11px;color:var(--text-sec);line-height:1.6;margin-bottom:8px}
+.m-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:12px;margin-bottom:6px;background:rgba(10,9,20,.5)}
+.m-row.current{border-color:var(--accent)}
+.m-info{flex:1;min-width:0}
+.m-name{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.m-url{font-size:11px;color:var(--text-sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-tag{font-size:10px;color:var(--accent2);border:1px solid rgba(139,92,246,.35);border-radius:8px;padding:1px 6px;font-weight:500}
+.m-dot{width:7px;height:7px;border-radius:50%;background:#f59e0b;flex-shrink:0}
+.m-dot.ok{background:var(--online);box-shadow:0 0 6px var(--online-glow)}
+.m-dot.err{background:var(--danger)}
+.m-empty{font-size:12px;color:var(--text-sec);padding:6px 2px}
 </style>
 </head>
 <body>
@@ -269,13 +299,27 @@ html,body{height:100%;height:100dvh;font-family:'Inter',system-ui,sans-serif;fon
 <canvas id="bg-canvas"></canvas>
 <div id="lightbox" onclick="this.classList.remove('show')"><img id="lightbox-img" src="" alt=""/></div>
 
+<div id="toast"></div>
+<div id="mirrors-modal">
+  <div class="modal-card">
+    <div class="modal-head"><h3>Зеркала</h3><button class="modal-x" id="mirrors-close" title="Закрыть">✕</button></div>
+    <div class="modal-body">
+      <div class="modal-sub-row"><span class="section-label">Сайт</span><button class="btn btn-ghost btn-sm" id="btn-copy-all-sites">Копировать все</button></div>
+      <div id="site-mirrors"></div>
+      <div class="modal-sub-row" style="margin-top:14px"><span class="section-label">Серверы сигналинга</span></div>
+      <p class="modal-note">Комната живёт на одном сервере. Код вида <b>1234b</b> означает «сервер b» — собеседник подключится к нему автоматически.</p>
+      <div id="srv-mirrors"></div>
+    </div>
+  </div>
+</div>
+
 <div id="app">
   <div id="panel-left">
     <div id="panel-header">
       <div class="logo-dot">
         <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
       </div>
-      <h2>Мессенджер</h2>
+      <h2>mess1d</h2>
     </div>
     <div id="server-status">
       <span id="server-dot"></span>
@@ -290,7 +334,7 @@ html,body{height:100%;height:100dvh;font-family:'Inter',system-ui,sans-serif;fon
       </button>
       <p class="section-label">Войти по коду</p>
       <div class="input-wrap">
-        <input class="inp-field" type="text" id="join-input" maxlength="4" placeholder="Введите код комнаты"/>
+        <input class="inp-field" type="text" id="join-input" maxlength="5" autocapitalize="off" autocomplete="off" placeholder="Введите код комнаты"/>
         <button class="btn btn-primary" id="btn-join" disabled>Войти в чат</button>
       </div>
 
@@ -302,13 +346,25 @@ html,body{height:100%;height:100dvh;font-family:'Inter',system-ui,sans-serif;fon
         Создать звонок
       </button>
       <div class="input-wrap">
-        <input class="inp-field" type="text" id="join-call-input" maxlength="4" placeholder="Код для звонка"/>
+        <input class="inp-field" type="text" id="join-call-input" maxlength="5" autocapitalize="off" autocomplete="off" placeholder="Код для звонка"/>
         <button class="btn btn-call" id="btn-join-call" disabled>Войти в звонок</button>
       </div>
+
+      <div class="lobby-divider"></div>
+
+      <p class="section-label">Зеркала</p>
+      <button class="btn btn-ghost" id="btn-mirrors">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
+        Зеркала сайта и серверы
+      </button>
     </div>
     <div id="waiting-area">
       <p style="font-size:11px;color:var(--text-sec);letter-spacing:0.08em;text-transform:uppercase" id="waiting-label">Код вашей комнаты</p>
       <div class="code-badge" id="code-display">----</div>
+      <div class="copy-row">
+        <button class="btn btn-ghost btn-sm" id="btn-copy-code"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Код</button>
+        <button class="btn btn-ghost btn-sm" id="btn-copy-link"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1.5-1.5"/></svg>Ссылка-приглашение</button>
+      </div>
       <div class="spinner"></div>
       <p class="waiting-hint" id="waiting-hint-text">Отправьте этот код собеседнику — соединение установится автоматически</p>
       <button class="btn btn-ghost" id="btn-cancel" style="width:auto;padding:8px 22px;margin-top:4px">Отмена</button>
@@ -392,7 +448,7 @@ html,body{height:100%;height:100dvh;font-family:'Inter',system-ui,sans-serif;fon
   </div>
 </div>
 
-<script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+<script src="config.js"></script>
 <script>
 // ── BG ANIMATION ──
 (function(){
@@ -434,7 +490,15 @@ function playSound(type){
 }
 
 // ── CONFIG ──
-const SERVER_URL='https://messenger-rcay.onrender.com';
+const CFG=Object.assign({servers:[{name:'Render',url:'https://messenger-rcay.onrender.com'}],siteMirrors:[]},window.MESS1D||{});
+const SERVERS=(CFG.servers&&CFG.servers.length?CFG.servers:[{name:'Render',url:'https://messenger-rcay.onrender.com'}]);
+const SITE_MIRRORS=CFG.siteMirrors||[];
+const IO_SOURCES=[
+  'https://cdn.jsdelivr.net/npm/socket.io-client@4.7.4/dist/socket.io.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js',
+  'https://cdn.socket.io/4.7.4/socket.io.min.js',
+  'https://unpkg.com/socket.io-client@4.7.4/dist/socket.io.min.js'];
+let serverIdx=0,failTimer=null,pendingAfterConnect=null,autoJoin=null,currentRoomShown='',currentRoomType='chat';
 const ICE_CONFIG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
 const EMOJIS=['😀','😂','❤️','🔥','👍','😮','😢','🎉','✨','💯','🤔','😎'];
 
@@ -468,6 +532,93 @@ const $callOverlay=$('call-overlay'),$callTimerEl=$('call-timer'),$callStatusTex
 const $callMuteBtn=$('call-mute-btn'),$callHangupBtn=$('call-hangup-btn');
 const $incomingBanner=$('incoming-call-banner'),$incomingAcceptBtn=$('incoming-accept-btn'),$incomingDeclineBtn=$('incoming-decline-btn');
 const $remoteAudio=$('remote-audio');
+
+// ── mess1d: clipboard / toast / codes / mirrors ──
+const ICON_COPY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+let toastTimer=null;
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1800)}
+async function copyText(text,okMsg){
+  try{
+    if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}
+    else{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
+    toast(okMsg||'Скопировано');
+  }catch(e){toast('Не удалось скопировать')}
+}
+const encodeCode=c=>serverIdx>0?c+String.fromCharCode(97+serverIdx):c;
+function parseCode(raw){
+  const m=/^(\d{4})([a-z])?$/i.exec((raw||'').trim());
+  if(!m)return null;
+  const idx=m[2]?m[2].toLowerCase().charCodeAt(0)-97:0;
+  if(idx<0||idx>=SERVERS.length)return null;
+  return {code:m[1],idx};
+}
+function siteBase(){return location.origin+location.pathname}
+function inviteLink(){return siteBase()+'#'+(currentRoomType==='call'?'c':'j')+'='+currentRoomShown}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{s.remove();rej(new Error(src))};document.head.appendChild(s)})}
+async function loadIo(){
+  if(window.io)return;
+  for(const src of IO_SOURCES){try{await loadScript(src);if(window.io)return}catch(e){}}
+  throw new Error('socket.io not loaded');
+}
+function withServer(idx,cb){
+  if(socket&&socket.connected&&serverIdx===idx){cb();return}
+  pendingAfterConnect=cb;
+  initSocket(idx);
+}
+function rotateServer(){
+  if(socket&&socket.connected)return;
+  if(dataChannel&&dataChannel.readyState==='open')return;
+  if(SERVERS.length>1&&!pendingAfterConnect){initSocket((serverIdx+1)%SERVERS.length);return}
+  failTimer=setTimeout(rotateServer,9000);
+}
+function doJoin(raw,type){
+  hideAlert();
+  const p=parseCode(raw);
+  if(!p){showAlert('Введите код: 4 цифры (и букву зеркала, если она есть, например 1234b).');return}
+  withServer(p.idx,()=>{
+    showConnecting(type==='call'?'Ищем звонок...':'Ищем комнату...');
+    if(type==='chat')startGuest();
+    socket.emit('join-room',{code:p.code,type});
+  });
+}
+async function pingUrl(url){
+  try{
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),7000);
+    await fetch(url.replace(/\/$/,'')+'/health',{mode:'no-cors',cache:'no-store',signal:ctl.signal});
+    clearTimeout(t);return true;
+  }catch(e){return false}
+}
+function mirrorRow(name,url,opts){
+  opts=opts||{};
+  const r=document.createElement('div');r.className='m-row'+(opts.current?' current':'');
+  const info=document.createElement('div');info.className='m-info';
+  const n=document.createElement('div');n.className='m-name';
+  if(opts.dot){const d=document.createElement('span');d.className='m-dot';d.id=opts.dot;n.appendChild(d)}
+  n.appendChild(document.createTextNode(name));
+  if(opts.tag){const t=document.createElement('span');t.className='m-tag';t.textContent=opts.tag;n.appendChild(t)}
+  const u=document.createElement('div');u.className='m-url';u.textContent=url;
+  info.appendChild(n);info.appendChild(u);r.appendChild(info);
+  const cp=document.createElement('button');cp.className='btn btn-ghost btn-sm';cp.innerHTML=ICON_COPY;cp.title='Копировать ссылку';
+  cp.onclick=()=>copyText(url,'Ссылка скопирована');r.appendChild(cp);
+  if(opts.open){const o=document.createElement('a');o.href=url;o.target='_blank';o.rel='noopener';o.className='btn btn-ghost btn-sm';o.style.textDecoration='none';o.textContent='Открыть';r.appendChild(o)}
+  if(opts.pick){const p=document.createElement('button');p.className='btn btn-ghost btn-sm';p.textContent='Выбрать';p.onclick=opts.pick;r.appendChild(p)}
+  return r;
+}
+function openMirrors(){
+  const sm=document.getElementById('site-mirrors'),sv=document.getElementById('srv-mirrors');
+  sm.innerHTML='';sv.innerHTML='';
+  const here=siteBase();
+  sm.appendChild(mirrorRow('Текущее',here,{current:true,tag:'вы здесь'}));
+  const seen=new Set([here.replace(/\/$/,'')]);
+  SITE_MIRRORS.forEach(m=>{const k=m.url.replace(/\/$/,'');if(seen.has(k))return;seen.add(k);sm.appendChild(mirrorRow(m.name||m.url,m.url,{open:true}))});
+  if(!SITE_MIRRORS.length){const e=document.createElement('div');e.className='m-empty';e.textContent='Других зеркал пока нет — добавьте их в config.js.';sm.appendChild(e)}
+  SERVERS.forEach((s,i)=>{
+    const row=mirrorRow(s.name||('Сервер '+(i+1)),s.url,{dot:'srv-dot-'+i,tag:i===serverIdx?'активный · код '+(i>0?'…'+String.fromCharCode(97+i):'без буквы'):(i>0?'код …'+String.fromCharCode(97+i):'код без буквы'),pick:()=>{if(dataChannel&&dataChannel.readyState==='open')return;initSocket(i);toast('Сервер: '+(s.name||i+1));openMirrors()}});
+    sv.appendChild(row);
+    pingUrl(s.url).then(ok=>{const d=document.getElementById('srv-dot-'+i);if(d)d.className='m-dot '+(ok?'ok':'err');if(d)d.title=ok?'отвечает':'нет ответа (возможно, просыпается)'});
+  });
+  document.getElementById('mirrors-modal').classList.add('show');
+}
 
 // build emoji panel
 EMOJIS.forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>{$msgInput.value+=e;$msgInput.focus();$emojiPanel.classList.remove('show')};$emojiPanel.appendChild(b)});
@@ -535,6 +686,7 @@ function appendMsg(text,type,isImg){
   emojiTrigger.onclick=(e)=>{e.stopPropagation();showReactionPicker(w,idx,type)};
 
   meta.innerHTML=fmt(now)+(type==='me'?' <span class="tick">✓✓</span>':'');
+  if(!isImg){const cb=document.createElement('button');cb.className='emoji-trigger copy-trigger';cb.title='Копировать';cb.innerHTML=ICON_COPY;cb.onclick=(e)=>{e.stopPropagation();copyText(text,'Сообщение скопировано')};meta.appendChild(cb)}
   meta.appendChild(emojiTrigger);
 
   const reactionsBar=document.createElement('div');reactionsBar.className='reactions-bar';reactionsBar.id=`react-${idx}`;
@@ -836,12 +988,22 @@ $callHangupBtn.addEventListener('click', ()=>{
 // ── SOCKET ──
 function ensureSocketConnected(){ if(!socket||!socket.connected) initSocket(); }
 
-function initSocket(){
-  socket=io(SERVER_URL,{transports:['websocket']});
+function initSocket(idx){
+  if(typeof idx==='number')serverIdx=idx;
+  clearTimeout(failTimer);
+  if(socket){try{socket.removeAllListeners();socket.disconnect()}catch(e){}}
+  const srv=SERVERS[serverIdx];
+  setStatus('',SERVERS.length>1?('Подключение · '+(srv.name||serverIdx+1)+'...'):'Подключение...');
+  $('btn-create').disabled=true;$('btn-join').disabled=true;$btnCreateCall.disabled=true;$btnJoinCall.disabled=true;
+  socket=io(srv.url,{transports:['websocket'],timeout:8000});
+  failTimer=setTimeout(rotateServer,9500);
   socket.on('connect',()=>{
-    setStatus('ok','Подключено');
+    clearTimeout(failTimer);
+    setStatus('ok',SERVERS.length>1?('Подключено · '+(srv.name||serverIdx+1)):'Подключено');
     $('btn-create').disabled=false;$('btn-join').disabled=false;
     $btnCreateCall.disabled=false;$btnJoinCall.disabled=false;
+    if(pendingAfterConnect){const f=pendingAfterConnect;pendingAfterConnect=null;f()}
+    else if(autoJoin){const a=autoJoin;autoJoin=null;history.replaceState(null,'',location.pathname+location.search);doJoin(a.code,a.type)}
   });
   socket.on('disconnect',()=>{
     if(dataChannel?.readyState==='open')return;
@@ -849,7 +1011,7 @@ function initSocket(){
     $('btn-create').disabled=true;$('btn-join').disabled=true;
     $btnCreateCall.disabled=true;$btnJoinCall.disabled=true;
   });
-  socket.on('connect_error',()=>setStatus('','Сервер просыпается...'));
+  socket.on('connect_error',()=>setStatus('','Сервер просыпается... ('+(srv.name||serverIdx+1)+')'));
   socket.on('room-created',({code,type})=>{
     if(type==='call'){
       $waitingLabel.textContent='Код звонка';
@@ -858,7 +1020,9 @@ function initSocket(){
       $waitingLabel.textContent='Код вашей комнаты';
       $waitingHintText.textContent='Отправьте этот код собеседнику — соединение установится автоматически';
     }
-    showWaiting(code);
+    currentRoomType=type;currentRoomShown=encodeCode(code);
+    $codeDisplay.classList.toggle('long',currentRoomShown.length>4);
+    showWaiting(currentRoomShown);
   });
   socket.on('user-joined', async ({guestId,type})=>{
     peerId=guestId;
@@ -908,27 +1072,24 @@ function initSocket(){
 
 // ── UI ──
 $('btn-create').addEventListener('click',()=>{hideAlert();ensureSocketConnected();socket.emit('create-room',{type:'chat'})});
-$('btn-join').addEventListener('click',()=>{
-  hideAlert();
-  const code=$('join-input').value.trim();
-  if(!/^\d{4}$/.test(code)){showAlert('Введите 4-значный код.');return}
-  ensureSocketConnected();
-  showConnecting('Ищем комнату...');startGuest();socket.emit('join-room',{code,type:'chat'});
-});
+$('btn-join').addEventListener('click',()=>doJoin($('join-input').value,'chat'));
 $('join-input').addEventListener('keydown',e=>{if(e.key==='Enter')$('btn-join').click()});
 
 $btnCreateCall.addEventListener('click',()=>{hideAlert();ensureSocketConnected();socket.emit('create-room',{type:'call'})});
-$btnJoinCall.addEventListener('click',()=>{
-  hideAlert();
-  const code=$joinCallInput.value.trim();
-  if(!/^\d{4}$/.test(code)){showAlert('Введите 4-значный код.');return}
-  ensureSocketConnected();
-  showConnecting('Ищем звонок...');
-  socket.emit('join-room',{code,type:'call'});
-});
+$btnJoinCall.addEventListener('click',()=>doJoin($joinCallInput.value,'call'));
 $joinCallInput.addEventListener('keydown',e=>{if(e.key==='Enter')$btnJoinCall.click()});
 
 $('btn-cancel').addEventListener('click',()=>{closePeer();cleanupCall();showLobby()});
+$('btn-copy-code').addEventListener('click',()=>copyText(currentRoomShown,'Код скопирован'));
+$('btn-copy-link').addEventListener('click',()=>copyText(inviteLink(),'Ссылка-приглашение скопирована'));
+$('btn-mirrors').addEventListener('click',openMirrors);
+$('mirrors-close').addEventListener('click',()=>$('mirrors-modal').classList.remove('show'));
+$('mirrors-modal').addEventListener('click',e=>{if(e.target.id==='mirrors-modal')e.target.classList.remove('show')});
+$('btn-copy-all-sites').addEventListener('click',()=>{
+  const list=[siteBase()].concat(SITE_MIRRORS.map(m=>m.url));
+  copyText(Array.from(new Set(list)).join('\n'),'Все зеркала скопированы');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('mirrors-modal').classList.remove('show')});
 $('back-btn').addEventListener('click',()=>$app.classList.remove('in-chat'));
 
 $('emoji-btn').addEventListener('click',e=>{e.stopPropagation();$emojiPanel.classList.toggle('show')});
@@ -969,7 +1130,21 @@ window.addEventListener('beforeunload',()=>{
   try{ localCallStream?.getTracks().forEach(t=>t.stop()); }catch(e){}
   socket?.disconnect();
 });
-showLobby();initSocket();
+(function(){
+  let startIdx=0;
+  const m=/^#([jc])=(\d{4}[a-z]?)$/i.exec(location.hash);
+  if(m){
+    const p=parseCode(m[2]);
+    if(p){autoJoin={code:m[2],type:m[1].toLowerCase()==='c'?'call':'chat'};startIdx=p.idx;
+      (m[1].toLowerCase()==='c'?$joinCallInput:$('join-input')).value=m[2]}
+  }
+  showLobby();
+  setStatus('','Загрузка...');
+  loadIo().then(()=>initSocket(startIdx)).catch(()=>{
+    setStatus('err','Не загрузилась библиотека socket.io');
+    showAlert('Не удалось загрузить socket.io ни с одного CDN. Проверьте сеть или откройте другое зеркало.');
+  });
+})();
 </script>
 </body>
 </html>
