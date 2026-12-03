@@ -5,9 +5,9 @@
 // siteMirrors: адреса, где опубликован этот же сайт (показываются в окне «Зеркала»).
 window.MESS1D = {
   servers: [
-    { name: 'Render', url: 'https://messenger-rcay.onrender.com' }
-    // { name: 'Fly',    url: 'https://mess1d-signal.fly.dev' },
-    // { name: 'Koyeb',  url: 'https://mess1d-signal.koyeb.app' },
+    { name: 'Render',  url: 'https://messenger-rcay.onrender.com' },
+    { name: 'Railway', url: 'https://mess1d-signal-production.up.railway.app' }
+    // { name: 'Ещё один', url: 'https://...' },
   ],
   siteMirrors: [
     { name: 'Официальный (medyweru)', url: 'https://medyweru.github.io/messenger/' },
