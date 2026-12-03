@@ -5,13 +5,10 @@ const { Server } = require('socket.io');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST'],
-  },
+  cors: { origin: '*', methods: ['GET', 'POST'] },
 });
 
-// rooms[code] = { creatorId, creatorSocketId }
+// rooms[code] = { creatorSocketId, guestSocketId?, type }
 const rooms = {};
 
 function generateCode() {
@@ -26,15 +23,11 @@ io.on('connection', (socket) => {
 
     // Clean up any previous rooms this socket owned
     for (const [code, room] of Object.entries(rooms)) {
-      if (room.creatorSocketId === socket.id) {
-        delete rooms[code];
-      }
+      if (room.creatorSocketId === socket.id) delete rooms[code];
     }
 
     let code;
-    do {
-      code = generateCode();
-    } while (rooms[code]);
+    do { code = generateCode(); } while (rooms[code]);
 
     rooms[code] = { creatorSocketId: socket.id, type };
     socket.join(code);
@@ -44,8 +37,9 @@ io.on('connection', (socket) => {
     console.log(`Room created: ${code} by ${socket.id} [${type}]`);
   });
 
-  socket.on('join-room', ({ code, type }) => {
-    const room = rooms[code];
+  socket.on('join-room', ({ code, type } = {}) => {
+    code = String(code || '');
+    const room = /^\d{4}$/.test(code) ? rooms[code] : null;
     const wantType = type === 'call' ? 'call' : 'chat';
 
     if (!room) {
@@ -62,25 +56,31 @@ io.on('connection', (socket) => {
       return;
     }
 
+    if (room.guestSocketId) {
+      socket.emit('error-message', { message: `В комнате ${code} уже есть собеседник.` });
+      return;
+    }
+
     socket.join(code);
     socket.roomCode = code;
     socket.isGuest = true;
     room.guestSocketId = socket.id;
 
-    // Notify creator
     io.to(room.creatorSocketId).emit('user-joined', { guestId: socket.id, type: room.type });
     console.log(`Guest ${socket.id} joined room ${code} [${room.type}]`);
   });
 
-  socket.on('signal', ({ to, data }) => {
-    io.to(to).emit('signal', { from: socket.id, data });
+  socket.on('signal', ({ to, data } = {}) => {
+    // пересылаем сигналы только внутри одной комнаты
+    const target = io.sockets.sockets.get(to);
+    if (!target || !socket.roomCode || target.roomCode !== socket.roomCode) return;
+    target.emit('signal', { from: socket.id, data });
   });
 
   socket.on('disconnect', () => {
     console.log('disconnected:', socket.id);
     const code = socket.roomCode;
     if (code && rooms[code]) {
-      // Notify the other peer
       socket.to(code).emit('peer-disconnected');
       delete rooms[code];
       console.log(`Room ${code} deleted`);
@@ -88,9 +88,11 @@ io.on('connection', (socket) => {
   });
 });
 
-app.get('/', (req, res) => res.send('Signaling server is running.'));
+app.get('/', (req, res) => res.send('mess1d signaling server is running.'));
+app.get('/health', (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.json({ ok: true, rooms: Object.keys(rooms).length });
+});
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log(`Server listening on port ${PORT}`));
-
-# d

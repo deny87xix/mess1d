@@ -1,13 +1,15 @@
 {
-  "name": "p2p-chat-server",
-  "version": "1.0.0",
-  "description": "WebRTC signaling server for ephemeral P2P chat",
+  "name": "mess1d",
+  "version": "1.1.0",
+  "description": "mess1d — P2P WebRTC мессенджер: сервер сигналинга",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "cors": "^2.8.5",
     "express": "^4.18.2",
     "socket.io": "^4.7.4"
   }
